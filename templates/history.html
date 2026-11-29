@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Lịch sử quét mạng & Tuân thủ CIS</title>
+<style>
+body{font-family:'Segoe UI',Arial,sans-serif;background:#f3f6fb;padding:30px;color:#0f172a}
+a{display:inline-block;margin-bottom:20px;color:#1677ff;font-weight:bold;text-decoration:none}
+table{width:100%;border-collapse:collapse;background:white;border-radius:12px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.06)}
+th{background:#081225;color:white;padding:14px;text-align:left}
+td{padding:14px;border-bottom:1px solid #f1f5f9}
+</style>
+</head>
+<body>
+<h1>🕒 Lịch sử quét mạng & Đánh giá CIS Benchmarks</h1>
+<a href="/">← Quay lại Dashboard</a>
+
+<table>
+<tr>
+<th>Thời gian quét</th>
+<th>Tổng thiết bị</th>
+<th>Tin cậy (Known)</th>
+<th>Chưa xác thực (Unknown)</th>
+<th>Rủi ro cao (High)</th>
+<th>Điểm CIS trung bình</th>
+</tr>
+{% for r in rows %}
+<tr>
+<td>{{ r.scan_time }}</td>
+<td><b>{{ r.total }}</b></td>
+<td style="color:#16a34a;font-weight:bold">{{ r.known }}</td>
+<td style="color:#ea580c;font-weight:bold">{{ r.unknown }}</td>
+<td style="color:#dc2626;font-weight:bold">{{ r.high }}</td>
+<td><b>{{ r.avg_cis_score if r.avg_cis_score is defined else 0 }}%</b></td>
+</tr>
+{% endfor %}
+</table>
+</body>
+</html>

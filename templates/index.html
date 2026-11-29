@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>LAN Guard Enterprise - Hệ thống Giám sát & Đánh giá CIS Benchmarks</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
+body{background:#f3f6fb;color:#111827}
+.layout{display:flex;min-height:100vh}
+
+.sidebar{
+width:250px;background:#081225;color:white;padding:24px;
+position:fixed;top:0;left:0;bottom:0;z-index:100
+}
+.sidebar h2{font-size:24px;margin-bottom:6px;color:#38bdf8}
+.sidebar .sub{font-size:12px;color:#94a3b8;margin-bottom:24px;display:block}
+.sidebar a{
+display:block;color:white;text-decoration:none;
+background:#13213a;padding:12px 14px;border-radius:10px;
+margin-bottom:10px;font-weight:600;font-size:14px;transition:0.2s
+}
+.sidebar a:hover{background:#1d4ed8}
+
+.main{margin-left:250px;flex:1;padding:28px}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px;gap:16px}
+.topbar h1{font-size:30px;color:#0f172a}
+.topbar p{margin-top:4px;color:#475569;font-size:14px}
+
+.btn{border:none;padding:11px 18px;border-radius:10px;cursor:pointer;font-weight:bold;font-size:14px;transition:0.2s}
+.btn-primary{background:#1677ff;color:white}
+.btn-primary:hover{background:#0958d9}
+.btn-danger{background:#dc2626;color:white}
+.btn-danger:hover{background:#b91c1c}
+
+.status-row{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap}
+.status-pill{padding:6px 12px;border-radius:20px;font-weight:bold;font-size:12px}
+.online{background:#dcfce7;color:#15803d}
+.scan{background:#dbeafe;color:#1d4ed8}
+.threat{background:#fee2e2;color:#dc2626}
+.cis-pill{background:#f3e8ff;color:#7e22ce}
+
+.alert{
+background:linear-gradient(135deg,#fff1f2,#ffe4e6);
+border-left:6px solid #dc2626;
+color:#7f1d1d;
+padding:14px 18px;border-radius:12px;
+margin-bottom:22px;font-weight:bold;
+display:flex;gap:10px;align-items:center;font-size:14px
+}
+
+.cards{
+display:grid;
+grid-template-columns:repeat(6,1fr);
+gap:14px;
+margin-bottom:22px
+}
+.card{
+background:white;
+padding:18px;
+border-radius:14px;
+box-shadow:0 4px 12px rgba(0,0,0,.06)
+}
+.card h3{font-size:13px;color:#64748b;margin-bottom:8px;text-transform:uppercase}
+.card p{font-size:28px;font-weight:bold;color:#0f172a}
+.card small{font-size:11px;color:#64748b}
+
+.chart-card{
+background:white;padding:14px;border-radius:14px;
+box-shadow:0 4px 12px rgba(0,0,0,.06);
+display:flex;flex-direction:column;align-items:center;justify-content:center
+}
+.chart-card h3{font-size:13px;color:#64748b;margin-bottom:6px;text-transform:uppercase}
+
+.section{display:grid;grid-template-columns:2.4fr 1fr;gap:20px}
+.table-box,.log-box,.map-box,.ids-box{
+background:white;border-radius:14px;
+overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.06)
+}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#081225;color:white;padding:12px 10px;text-align:left;font-weight:600}
+td{padding:11px 10px;border-top:1px solid #f1f5f9;vertical-align:middle}
+tr:hover{background:#f8fafc}
+
+.badge{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:bold;display:inline-block}
+.green{background:#dcfce7;color:#15803d}
+.red{background:#fee2e2;color:#dc2626}
+.yellow{background:#fef3c7;color:#b45309}
+.blue{background:#dbeafe;color:#1d4ed8}
+.gray{background:#f1f5f9;color:#475569}
+
+.port-tag{
+display:inline-block;background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;
+padding:2px 6px;border-radius:6px;font-size:11px;margin:2px;font-family:monospace
+}
+
+.cis-bar-wrap{width:90px;background:#e2e8f0;height:8px;border-radius:6px;overflow:hidden;margin-top:4px}
+.cis-bar{height:100%;border-radius:6px}
+
+.small-btn{
+padding:6px 9px;border:none;border-radius:6px;
+color:white;cursor:pointer;font-weight:bold;margin:2px;font-size:11px
+}
+.trust{background:#16a34a}
+.block{background:#dc2626}
+.unblock{background:#f97316}
+.audit-btn{background:#2563eb}
+
+.log-box{padding:18px}
+.log-box h3{margin-bottom:12px;font-size:16px;color:#0f172a}
+.log-item{border-bottom:1px solid #f1f5f9;padding:9px 0;font-size:13px}
+.log-item small{color:#64748b}
+
+.map-box{margin-top:22px;padding:20px}
+.ids-box{margin-top:22px;padding:20px}
+.ids-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+.ids-card{padding:14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px}
+.ids-card b{display:block;margin-bottom:6px;color:#0f172a}
+
+.modal-overlay{
+display:none;position:fixed;top:0;left:0;right:0;bottom:0;
+background:rgba(15,23,42,0.65);z-index:10000;align-items:center;justify-content:center;padding:20px
+}
+.modal-card{
+background:white;width:100%;max-width:820px;max-height:88vh;border-radius:16px;
+display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,0.3)
+}
+.modal-header{
+background:#081225;color:white;padding:16px 20px;display:flex;justify-content:space-between;align-items:center
+}
+.modal-body{padding:20px;overflow-y:auto}
+</style>
+</head>
+
+<body>
+
+<div class="layout">
+
+<div class="sidebar">
+<h2>🛡️ LAN Guard</h2>
+<span class="sub">CIS Benchmarks & AI Security</span>
+<a href="/">📊 Dashboard Tổng quan</a>
+<a href="/trusted">✅ Thiết bị tin cậy</a>
+<a href="/blacklist">🚫 Danh sách chặn (Blacklist)</a>
+<a href="/history">🕒 Lịch sử quét mạng</a>
+<a href="/activity">📋 Nhật ký hoạt động</a>
+<a href="/export">📥 Xuất báo cáo CSV</a>
+<a href="/export_pdf" target="_blank">📄 Xuất báo cáo PDF</a>
+<a href="/logout">🚪 Đăng xuất</a>
+</div>
+
+<div class="main">
+
+<div class="topbar">
+<div>
+<h1>LAN Guard Enterprise</h1>
+<p>Xin chào <b>{{ username }}</b> — Hệ thống rà soát mạng LAN & Đánh giá tuân thủ tiêu chuẩn <b>CIS Benchmarks</b></p>
+
+<div class="status-row">
+<span class="status-pill online">● System Online</span>
+<span class="status-pill scan">● Auto Scan: 60s</span>
+<span class="status-pill cis-pill">● CIS Controls v8 Engine</span>
+<span class="status-pill threat">● AI Agent Ready</span>
+</div>
+</div>
+
+<div style="display:flex;gap:10px">
+<form method="POST" action="/scan">
+<button class="btn btn-primary" type="submit">🔍 Quét & Audit CIS</button>
+</form>
+
+<form method="POST" action="/simulate_attack">
+<button class="btn btn-danger" type="submit">🚨 Simulate Attack</button>
+</form>
+</div>
+</div>
+
+{% if unknown > 0 %}
+<div class="alert">
+🚨 <b>CẢNH BÁO AN NINH:</b> Phát hiện {{ unknown }} thiết bị chưa xác thực trong mạng LAN (Tổng thiết bị: {{ total }} = {{ known }} Tin cậy + {{ unknown }} Chưa xác thực + {{ blocked }} Đã chặn).
+</div>
+{% endif %}
+
+<div class="cards">
+<div class="card">
+<h3>Tổng thiết bị</h3>
+<p>{{ total }}</p>
+<small>Đang quản lý trong LAN</small>
+</div>
+
+<div class="card">
+<h3>Tin cậy (Known)</h3>
+<p style="color:#16a34a">{{ known }}</p>
+<small>Đã xác thực CIS-1.1</small>
+</div>
+
+<div class="card">
+<h3>Chưa xác thực</h3>
+<p style="color:#ea580c">{{ unknown }}</p>
+<small>Cần kiểm tra định danh</small>
+</div>
+
+<div class="card">
+<h3>Đã chặn / Rủi ro</h3>
+<p style="color:#dc2626">{{ blocked }} / {{ high }}</p>
+<small>Blacklist / High Risk</small>
+</div>
+
+<div class="card">
+<h3>Điểm CIS TB</h3>
+<p style="color:{% if avg_cis >= 80 %}#16a34a{% elif avg_cis >= 50 %}#d97706{% else %}#dc2626{% endif %}">{{ avg_cis }}%</p>
+<small>Mức tuân thủ toàn mạng</small>
+</div>
+
+<div class="chart-card">
+<h3>Phân bổ thiết bị</h3>
+<canvas id="chart1" width="95" height="95"></canvas>
+</div>
+</div>
+
+<div class="section">
+
+<div class="table-box">
+<table>
+<tr>
+<th>IP / OS</th>
+<th>MAC / Vendor</th>
+<th>Cổng mở (Ports)</th>
+<th>Trạng thái</th>
+<th>Điểm CIS</th>
+<th>Rủi ro</th>
+<th>Thao tác</th>
+</tr>
+
+{% for d in devices %}
+<tr>
+<td>
+<b>{{ d.ip }}</b><br>
+<small style="color:#64748b">{{ d.os_guess or 'Unknown OS' }}</small>
+</td>
+
+<td>
+<code>{{ d.mac }}</code><br>
+<small style="color:#64748b">{{ d.vendor }}</small>
+</td>
+
+<td>
+{% if d.parsed_ports and d.parsed_ports|length > 0 %}
+    {% for p in d.parsed_ports %}
+        <span class="port-tag" title="{{ p.note }}">{{ p.port }}/{{ p.service }}</span>
+    {% endfor %}
+{% else %}
+    <span class="badge gray">Filtered / No Open Ports</span>
+{% endif %}
+</td>
+
+<td>
+{% if d.status == "Known" %}
+<span class="badge green">Known</span>
+{% elif d.status == "Blocked" %}
+<span class="badge red">Blocked</span>
+{% else %}
+<span class="badge yellow">Unknown</span>
+{% endif %}
+</td>
+
+<td>
+<b>{{ d.cis_score }}%</b>
+<div class="cis-bar-wrap">
+    <div class="cis-bar" style="width:{{ d.cis_score }}%; background:{% if d.cis_score >= 80 %}#16a34a{% elif d.cis_score >= 50 %}#f59e0b{% else %}#dc2626{% endif %};"></div>
+</div>
+</td>
+
+<td>
+{% if d.risk_level == "High" %}
+<span class="badge red">High ({{ d.risk_score }})</span>
+{% elif d.risk_level == "Medium" %}
+<span class="badge yellow">Medium ({{ d.risk_score }})</span>
+{% else %}
+<span class="badge green">Low ({{ d.risk_score }})</span>
+{% endif %}
+</td>
+
+<td>
+<button class="small-btn audit-btn" onclick="openCisModal('{{ d.mac }}')">📋 CIS</button>
+
+{% if d.status == "Blocked" %}
+<form method="POST" action="/unblock/{{ d.mac }}" style="display:inline;">
+<button class="small-btn unblock">Unblock</button>
+</form>
+{% elif d.status == "Known" %}
+<form method="POST" action="/untrust/{{ d.mac }}" style="display:inline;">
+<button class="small-btn block">Gỡ</button>
+</form>
+<form method="POST" action="/block/{{ d.mac }}" style="display:inline;">
+<button class="small-btn block">Block</button>
+</form>
+{% else %}
+<form method="POST" action="/trust/{{ d.mac }}" style="display:inline;">
+<button class="small-btn trust">Trust</button>
+</form>
+<form method="POST" action="/block/{{ d.mac }}" style="display:inline;">
+<button class="small-btn block">Block</button>
+</form>
+{% endif %}
+</td>
+</tr>
+{% endfor %}
+</table>
+</div>
+
+<div class="log-box">
+<h3>📋 Nhật ký hệ thống</h3>
+{% for log in logs %}
+<div class="log-item">
+<span class="badge blue">{{ log.event_type }}</span><br>
+<span style="display:inline-block;margin-top:4px">{{ log.description }}</span><br>
+<small>{{ log.event_time }}</small>
+</div>
+{% endfor %}
+</div>
+
+</div>
+
+<div class="map-box">
+<h3>📊 Biểu đồ mức độ tuân thủ CIS Benchmarks (%) theo từng thiết bị</h3>
+<p style="color:#6b7280;margin:6px 0 15px;font-size:13px">Thiết bị có điểm CIS dưới 50% (màu đỏ) đang vi phạm nhiều tiêu chí cấu hình an toàn và cần được xử lý ngay.</p>
+<canvas id="networkMap" height="100"></canvas>
+</div>
+
+<div class="ids-box">
+<h3>🛡️ Bộ tiêu chí đánh giá CIS Benchmarks & CIS Controls v8 đang áp dụng</h3>
+<div class="ids-grid">
+<div class="ids-card">
+<b>CIS-1.1 & CIS-1.4 — Kiểm soát tài sản & MAC OUI</b>
+Kiểm tra định danh thiết bị trong danh mục Trusted và phát hiện dấu hiệu giả mạo địa chỉ vật lý (MAC Spoofing).
+</div>
+<div class="ids-card">
+<b>CIS-2.3.1 & CIS-2.2.9 — Dịch vụ truyền tin không mã hóa</b>
+Phát hiện và cảnh báo các dịch vụ truyền dữ liệu dạng rõ (Plaintext) như Telnet (23), FTP (21), HTTP (80).
+</div>
+<div class="ids-card">
+<b>CIS-WIN-2.3.10 & CIS-18.9.65 — Bảo vệ dịch vụ quản trị</b>
+Kiểm soát bề mặt tấn công đối với giao thức chia sẻ tệp SMB/NetBIOS (139, 445), RDP (3389) và cổng Database.
+</div>
+</div>
+</div>
+
+</div>
+</div>
+
+<div id="cis-modal" class="modal-overlay" onclick="if(event.target===this) closeCisModal()">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="modal-title">📋 Chi tiết đánh giá tuân thủ CIS Benchmarks</h3>
+            <button onclick="closeCisModal()" style="background:none;border:none;color:white;font-size:22px;cursor:pointer">&times;</button>
+        </div>
+        <div class="modal-body" id="modal-body-content">
+            Đang tải dữ liệu kiểm toán CIS...
+        </div>
+    </div>
+</div>
+
+<script>
+const chartCanvas = document.getElementById('chart1');
+if(chartCanvas){
+    new Chart(chartCanvas,{
+        type:'doughnut',
+        data:{
+            labels:['Tin cậy (Known)','Chưa xác thực (Unknown)','Đã chặn (Blocked)'],
+            datasets:[{
+                data:[{{ known|default(0) }}, {{ unknown|default(0) }}, {{ blocked|default(0) }}],
+                backgroundColor:['#22c55e','#f59e0b','#ef4444'],
+                borderWidth:1
+            }]
+        },
+        options:{responsive:false,cutout:'62%',plugins:{legend:{display:false}}}
+    });
+}
+
+const networkMap = document.getElementById('networkMap');
+if(networkMap){
+    const scores = [{% for d in devices %}{{ d.cis_score }},{% endfor %}];
+    const barColors = scores.map(s => s >= 80 ? 'rgba(22, 163, 74, 0.75)' : (s >= 50 ? 'rgba(245, 158, 11, 0.75)' : 'rgba(220, 38, 38, 0.75)'));
+    new Chart(networkMap,{
+        type:'bar',
+        data:{
+            labels:[{% for d in devices %}"{{ d.ip }}",{% endfor %}],
+            datasets:[{
+                label:'CIS Compliance Score (%)',
+                data:scores,
+                backgroundColor:barColors,
+                borderRadius:6
+            }]
+        },
+        options:{
+            responsive:true,
+            scales:{
+                y:{beginAtZero:true,max:100}
+            },
+            plugins:{legend:{display:false}}
+        }
+    });
+}
+
+async function openCisModal(mac) {
+    const modal = document.getElementById('cis-modal');
+    const body = document.getElementById('modal-body-content');
+    const title = document.getElementById('modal-title');
+    modal.style.display = 'flex';
+    body.innerHTML = '<p>Đang truy xuất kết quả kiểm toán CIS từ hệ thống...</p>';
+
+    try {
+        const res = await fetch(`/api/device/${encodeURIComponent(mac)}/cis`);
+        const data = await res.json();
+        if (data.error) {
+            body.innerHTML = `<p style="color:red">${data.error}</p>`;
+            return;
+        }
+        title.innerText = `📋 CIS Audit: ${data.ip} (${data.mac}) — Điểm tuân thủ: ${data.cis_score}%`;
+        let html = `
+            <div style="margin-bottom:14px;padding:12px;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0;font-size:13px;">
+                <b>Hệ điều hành dự đoán:</b> ${data.os_guess} &nbsp;|&nbsp;
+                <b>Mức độ rủi ro:</b> <span class="badge ${data.risk_level === 'High' ? 'red' : (data.risk_level === 'Medium' ? 'yellow' : 'green')}">${data.risk_level}</span>
+                <button onclick="askAiAboutDevice('${data.ip}')" style="float:right;background:#081225;color:white;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:bold;">🤖 Nhờ AI hướng dẫn vá lỗi</button>
+            </div>
+            <table>
+                <tr>
+                    <th>Mã CIS</th>
+                    <th>Tiêu chí kiểm tra</th>
+                    <th>Kết quả</th>
+                    <th>Bằng chứng & Khuyến nghị khắc phục</th>
+                </tr>
+        `;
+        data.cis_audit.forEach(item => {
+            const isPass = item.status === 'PASS';
+            html += `
+                <tr>
+                    <td><b>${item.rule_id}</b><br><small style="color:#64748b">${item.level}</small></td>
+                    <td>${item.title}</td>
+                    <td><span class="badge ${isPass ? 'green' : 'red'}">${item.status}</span></td>
+                    <td>
+                        <div>${item.evidence}</div>
+                        ${!isPass ? `<div style="margin-top:4px;color:#b91c1c;font-size:12px;"><b>Khắc phục:</b> ${item.remediation}</div>` : ''}
+                    </td>
+                </tr>
+            `;
+        });
+        html += '</table>';
+        body.innerHTML = html;
+    } catch (e) {
+        body.innerHTML = '<p style="color:red">Lỗi khi tải dữ liệu chi tiết CIS.</p>';
+    }
+}
+
+function closeCisModal() {
+    document.getElementById('cis-modal').style.display = 'none';
+}
+
+function askAiAboutDevice(ip) {
+    closeCisModal();
+    const box = document.getElementById('ai-chat-box');
+    const btn = document.getElementById('ai-toggle-btn');
+    box.style.display = 'flex';
+    btn.style.display = 'none';
+    const input = document.getElementById('ai-user-input');
+    input.value = `Kiểm tra chi tiết các lỗi CIS của thiết bị ${ip} và cho tôi câu lệnh khắc phục.`;
+    sendAIChat();
+}
+
+setInterval(() => {
+    fetch("/auto_scan", { method: "POST" })
+    .then(res => res.json())
+    .then(data => { if(data.ok) console.log("Auto-scan CIS OK"); })
+    .catch(err => console.log("Auto scan error:", err));
+}, 60000);
+</script>
+
+<div id="ai-chat-widget" style="position: fixed; bottom: 24px; right: 24px; z-index: 9999;">
+    <div id="ai-chat-box" style="display: none; width: 380px; height: 480px; background: white; border: 1px solid #cbd5e1; border-radius: 16px; box-shadow: 0 12px 28px rgba(0,0,0,0.22); flex-direction: column; overflow: hidden;">
+        <div style="background: #081225; color: white; padding: 14px 16px; font-weight: bold; display: flex; justify-content: space-between; align-items: center;">
+            <span style="display: flex; align-items: center; gap: 8px; font-size:14px;">🛡️ LAN Guard AI Security Agent</span>
+            <button onclick="toggleChat()" style="background: none; border: none; color: white; cursor: pointer; font-size: 20px; font-weight: bold;">&times;</button>
+        </div>
+        <div id="ai-chat-messages" style="flex: 1; padding: 14px; overflow-y: auto; font-size: 13px; background: #f8fafc; display: flex; flex-direction: column; gap: 10px;">
+            <div style="background: #e2e8f0; color: #1e293b; padding: 10px 12px; border-radius: 10px; max-width: 88%; line-height:1.45;">
+                <b>AI Agent:</b> Chào admin! Tôi có thể tự động gọi công cụ quét LAN, kiểm tra vi phạm <b>CIS Benchmarks</b> của từng IP và đề xuất câu lệnh vá lỗi. Bạn muốn kiểm tra gì?
+            </div>
+        </div>
+        <div style="padding: 12px; border-top: 1px solid #e2e8f0; display: flex; background: white; gap: 8px;">
+            <input type="text" id="ai-user-input" placeholder="VD: Quét mạng và kiểm tra IP rủi ro..." style="flex: 1; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; font-size: 13px;" onkeypress="if(event.key === 'Enter') sendAIChat()">
+            <button onclick="sendAIChat()" style="background: #1677ff; color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: bold;">Gửi</button>
+        </div>
+    </div>
+    <button id="ai-toggle-btn" onclick="toggleChat()" style="background: #081225; color: white; border: none; padding: 13px 20px; border-radius: 30px; cursor: pointer; font-weight: bold; box-shadow: 0 6px 16px rgba(0,0,0,0.28); display: flex; align-items: center; gap: 8px; font-size: 14px;">
+        💬 Trợ lý AI CIS
+    </button>
+</div>
+
+<script>
+function toggleChat() {
+    const box = document.getElementById('ai-chat-box');
+    const btn = document.getElementById('ai-toggle-btn');
+    if (box.style.display === 'none' || box.style.display === '') {
+        box.style.display = 'flex';
+        btn.style.display = 'none';
+        document.getElementById('ai-user-input').focus();
+    } else {
+        box.style.display = 'none';
+        btn.style.display = 'flex';
+    }
+}
+
+async function sendAIChat() {
+    const input = document.getElementById('ai-user-input');
+    const msgContainer = document.getElementById('ai-chat-messages');
+    const text = input.value.trim();
+    if (!text) return;
+
+    msgContainer.innerHTML += `<div style="align-self: flex-end; background: #1677ff; color: white; padding: 10px 12px; border-radius: 10px; max-width: 85%;"><b>Bạn:</b> ${text}</div>`;
+    input.value = '';
+    msgContainer.scrollTop = msgContainer.scrollHeight;
+
+    const loadingId = 'loading-' + Date.now();
+    msgContainer.innerHTML += `<div id="${loadingId}" style="align-self: flex-start; background: #e2e8f0; color: #475569; padding: 10px 12px; border-radius: 10px; font-style: italic;">AI Agent đang thực thi @tool & đối chiếu chuẩn CIS...</div>`;
+    msgContainer.scrollTop = msgContainer.scrollHeight;
+
+    try {
+        const res = await fetch('/api/ai_chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: text })
+        });
+        const data = await res.json();
+        document.getElementById(loadingId).remove();
+        
+        const formattedReply = data.reply
+            .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
+            .replace(/`(.*?)`/g, '<code style="background:#e2e8f0;padding:2px 5px;border-radius:4px;font-family:monospace;">$1</code>')
+            .replace(/\n/g, '<br>');
+
+        msgContainer.innerHTML += `<div style="align-self: flex-start; background: #eef2f7; color: #1e293b; padding: 10px 12px; border-radius: 10px; max-width: 92%; line-height: 1.45;"><b>AI Agent:</b> ${formattedReply}</div>`;
+    } catch (err) {
+        document.getElementById(loadingId).remove();
+        msgContainer.innerHTML += `<div style="align-self: flex-start; background: #fee2e2; color: #dc2626; padding: 10px 12px; border-radius: 10px;"><b>Lỗi:</b> Không thể kết nối tới AI Agent.</div>`;
+    }
+    msgContainer.scrollTop = msgContainer.scrollHeight;
+}
+</script>
+
+</body>
+</html>

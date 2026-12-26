@@ -7,3 +7,4 @@ NHÓM 10
 NGUYỄN TRỌNG THANH HẢI
 NGUYỄN MINH QUÂN
 NGUYỄN TUẤN KIỆT
+[Báo cáo đồ án (Word)](https://drive.google.com/drive/folders/1PbJ-Om1Qmw4oDrelqySkMECQ6YTn6w4q?usp=drive_link)
